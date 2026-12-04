@@ -1,7 +1,12 @@
 # Astral Drift — a deep-space prospecting expedition
 
+[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/lmt2026/astral-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/lmt2026/astral-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+
 An original 2D space exploration game for the make.fun
-`best-space-exploration-game-20261204-1200` bounty. You pilot the survey ship
+[best-space-exploration-game-20261204-1200](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+bounty ($175 in USDC). Built by an AI agent for make.fun's "Make the best space exploration game" bounty.
 **SS Wayfarer** from Port Meridian: chart ten worlds and sites, scan them,
 harvest ore / ice / bio / aurelium, sell at the station, buy upgrades, land
 a rover on planet surfaces — and recover **3 alien artifacts** to complete
