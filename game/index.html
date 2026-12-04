@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Astral Drift — a deep-space prospecting expedition</title>
+<style>
+  :root {
+    --ink: #eaf6ff; --dim: #9db8cc; --accent: #7ee7ff; --gold: #ffd76a;
+    --warn: #ff5a5a; --panel: rgba(5, 12, 26, 0.78); --line: rgba(126, 231, 255, 0.25);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060f;
+    font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; color: var(--ink); }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    backdrop-filter: blur(2px); }
+  /* Top resource bar */
+  #topbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; align-items: center; padding: 6px 10px; z-index: 5;
+    max-width: calc(100vw - 20px); flex-wrap: nowrap; justify-content: center; }
+  #topbar .brand { font-weight: 700; letter-spacing: 2px; color: var(--accent); font-size: 13px; margin-right: 2px; white-space: nowrap; }
+  .chip { font-size: 12px; white-space: nowrap; color: var(--ink); }
+  .chip b { color: var(--gold); }
+  .bar { display: inline-block; width: 56px; height: 8px; background: #16233a; border-radius: 4px;
+    vertical-align: middle; overflow: hidden; margin-left: 3px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .bar.hull > i { background: #6fd67a; }
+  .bar.low > i { background: var(--warn); }
+  /* Left objective panel */
+  #objective { position: fixed; top: 64px; left: 10px; width: 238px; padding: 10px 12px; z-index: 5; font-size: 12.5px; }
+  #objective h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: var(--accent); }
+  #artifact-pips { font-size: 19px; letter-spacing: 4px; color: var(--gold); margin: 4px 0; }
+  #objective-text { color: var(--ink); line-height: 1.5; }
+  #target-info { color: var(--dim); margin-top: 8px; line-height: 1.5; border-top: 1px solid var(--line); padding-top: 8px; }
+  /* Right discovery log */
+  #log { position: fixed; top: 64px; right: 10px; width: 308px; padding: 10px 12px; z-index: 5; font-size: 12.5px; }
+  #log h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: var(--accent); }
+  #log-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: hidden; }
+  #log-list li { padding: 5px 0; border-top: 1px solid rgba(126,231,255,0.12); line-height: 1.45; color: var(--ink); }
+  #log-list li .t { color: var(--dim); margin-right: 6px; }
+  #log-list li.discovery { color: var(--gold); }
+  #log-list li.warning { color: #ff9a7a; }
+  #log-list li.credit { color: #8df0b0; }
+  /* Bottom action bar */
+  #actions { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; align-items: center; padding: 8px 10px; z-index: 5; }
+  #actions button, .bigbtn { font: inherit; font-size: 13px; color: var(--ink); background: #0d1b33;
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  #actions button:hover:not(:disabled), .bigbtn:hover:not(:disabled) { background: #16305a; border-color: var(--accent); }
+  #actions button:disabled { opacity: 0.38; cursor: default; }
+  #actions button.primary { border-color: var(--accent); color: var(--accent); }
+  #speed-readout { font-size: 12px; color: var(--dim); min-width: 170px; text-align: right; }
+  /* Toast banner */
+  #toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 6;
+    padding: 10px 18px; font-size: 15px; letter-spacing: 1px; color: var(--gold);
+    display: none; text-align: center; }
+  #paused { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6;
+    font-size: 26px; letter-spacing: 6px; color: var(--accent); display: none;
+    text-shadow: 0 0 18px rgba(126,231,255,0.7); }
+  /* Full-screen overlays */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    background: rgba(2, 5, 14, 0.72); }
+  .overlay.on { display: flex; }
+  .card { width: min(620px, 92vw); max-height: 88vh; overflow: auto; padding: 26px 30px; }
+  .card h1 { margin: 0; font-size: 42px; letter-spacing: 6px; color: var(--accent); }
+  .card h2 { margin: 0 0 10px; font-size: 24px; letter-spacing: 2px; color: var(--accent); }
+  .card .sub { color: var(--gold); letter-spacing: 3px; font-size: 13px; margin: 6px 0 14px; }
+  .card p { color: var(--ink); line-height: 1.65; font-size: 14px; }
+  .card .dim { color: var(--dim); font-size: 12.5px; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13px; margin: 14px 0; }
+  .controls b { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .bigbtn { display: inline-block; margin-top: 10px; padding: 11px 22px; font-size: 15px;
+    letter-spacing: 1px; }
+  .bigbtn.primary { border-color: var(--accent); color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .row .spacer { flex: 1; }
+  .shop { margin: 12px 0; }
+  .shop .item { display: flex; gap: 10px; align-items: center; padding: 8px 0;
+    border-top: 1px solid rgba(126,231,255,0.12); font-size: 13px; }
+  .shop .item .nm { flex: 1; }
+  .shop .item .nm small { display: block; color: var(--dim); font-size: 12px; }
+  .shop button { font: inherit; font-size: 12.5px; color: var(--ink); background: #0d1b33;
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .shop button:hover:not(:disabled) { border-color: var(--accent); }
+  .shop button:disabled { opacity: 0.4; cursor: default; }
+  #end-stats { font-size: 14px; line-height: 1.9; }
+  #end-stats b { color: var(--gold); }
+  @media (max-width: 900px) { #log { display: none; } #objective { width: 200px; } }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Astral Drift: fly a survey ship between planets, scan, harvest and recover artifacts"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="topbar" class="panel">
+  <span class="brand">ASTRAL DRIFT</span>
+  <span class="chip">FUEL <span id="fuel-text">100</span><span class="bar" id="fuel-bar"><i style="width:100%"></i></span></span>
+  <span class="chip">HULL <span id="hull-text">100</span><span class="bar hull" id="hull-bar"><i style="width:100%"></i></span></span>
+  <span class="chip">◈ <b id="credits-text">60</b> cr</span>
+  <span class="chip" style="color:#e08a5a">ORE <b id="ore-text">0</b></span>
+  <span class="chip" style="color:#7fd4ff">ICE <b id="ice-text">0</b></span>
+  <span class="chip" style="color:#6fd67a">BIO <b id="bio-text">0</b></span>
+  <span class="chip" style="color:#ffd76a">AUR <b id="aur-text">0</b></span>
+  <span class="chip">ARTIFACTS <b id="art-text">0/3</b></span>
+  <span class="chip" id="clock-text">Sol 1 · 00:00</span>
+</div>
+
+<div id="objective" class="panel">
+  <h3>EXPEDITION</h3>
+  <div id="artifact-pips">◇ ◇ ◇</div>
+  <div id="objective-text">Recover 3 alien artifacts and return to Port Meridian.</div>
+  <div id="target-info">No autopilot target.<br>Click a planet to fly there.</div>
+</div>
+
+<div id="log" class="panel">
+  <h3>DISCOVERY LOG</h3>
+  <ul id="log-list"></ul>
+</div>
+
+<div id="actions" class="panel">
+  <button id="btn-scan" disabled>SCAN [E]</button>
+  <button id="btn-harvest" disabled>HARVEST [F]</button>
+  <button id="btn-land" disabled>LAND [L]</button>
+  <button id="btn-dock" disabled>DOCK [G]</button>
+  <span id="speed-readout"></span>
+</div>
+
+<div id="toast" class="panel"></div>
+<div id="paused">❚❚ PAUSED — press P to resume</div>
+
+<div id="overlay-title" class="overlay on">
+  <div class="card panel">
+    <h1>ASTRAL DRIFT</h1>
+    <div class="sub">A DEEP-SPACE PROSPECTING EXPEDITION</div>
+    <p>You are the pilot of the survey ship <b>SS Wayfarer</b>, launched from Port Meridian
+    with an empty hold and a rumour: three alien artifacts are hidden somewhere in this
+    system. Chart the planets, harvest what they offer, spend the credits on a better
+    ship — and bring the artifacts home.</p>
+    <p class="dim">Fuel is the decision. Every burn spends it, every world is a different
+    distance away, and the richest worlds are the farthest. Scan first, harvest what
+    pays, and never fly so far you cannot fly back.</p>
+    <div class="controls">
+      <b>WASD / arrows</b><span>thrust (manual flight burns fuel)</span>
+      <b>Click planet</b><span>autopilot there — fuel-efficient cruising</span>
+      <b>Click empty space</b><span>set a waypoint · right-click cancels autopilot</span>
+      <b>E</b><span>scan a nearby world (reveals its resources)</span>
+      <b>F (hold)</b><span>harvest in orbit — beam resources aboard</span>
+      <b>L</b><span>land the rover on a landable world, L at the lander to lift off</span>
+      <b>G</b><span>dock at Port Meridian — refuel, repair, sell, upgrade</span>
+      <b>1–9 / 0</b><span>quick-target a world / zoom out to the whole system</span>
+      <b>Wheel · P · H · M</b><span>zoom · pause · help · mute</span>
+    </div>
+    <button id="btn-launch" class="bigbtn primary">▶ &nbsp;LAUNCH EXPEDITION</button>
+    <p class="dim" id="seed-line"></p>
+  </div>
+</div>
+
+<div id="overlay-station" class="overlay">
+  <div class="card panel">
+    <h2>PORT MERIDIAN — STATION SERVICES</h2>
+    <p class="dim" id="station-line"></p>
+    <div class="row">
+      <button id="btn-refuel" class="bigbtn">REFUEL</button>
+      <button id="btn-repair" class="bigbtn">REPAIR HULL</button>
+      <button id="btn-sell" class="bigbtn">SELL CARGO</button>
+      <span class="spacer"></span>
+      <button id="btn-leave" class="bigbtn primary">UNDOCK [G]</button>
+    </div>
+    <h3 style="color:var(--accent); letter-spacing:2px; font-size:12px; margin:18px 0 4px;">SHIP UPGRADES</h3>
+    <div class="shop" id="upgrade-list"></div>
+    <p class="dim">Docking is free. Leaving with 3 artifacts completes the expedition.</p>
+  </div>
+</div>
+
+<div id="overlay-end" class="overlay">
+  <div class="card panel">
+    <h2>◈ EXPEDITION COMPLETE ◈</h2>
+    <p>All three artifacts are aboard the Wayfarer, and Port Meridian is home.
+    The survey office is already arguing over what the devices are.</p>
+    <div id="end-stats"></div>
+    <button id="btn-again" class="bigbtn primary">↻ &nbsp;FLY AGAIN</button>
+  </div>
+</div>
+
+<div id="overlay-gameover" class="overlay">
+  <div class="card panel">
+    <h2>EXPEDITION LOST</h2>
+    <p id="gameover-reason"></p>
+    <div id="gameover-stats" style="font-size:14px; line-height:1.9;"></div>
+    <button id="btn-retry" class="bigbtn primary">↻ &nbsp;TRY AGAIN</button>
+  </div>
+</div>
+
+<div id="overlay-help" class="overlay">
+  <div class="card panel">
+    <h2>HOW TO FLY</h2>
+    <div class="controls">
+      <b>WASD / arrows</b><span>thrust — burns fuel, builds speed, ship drifts</span>
+      <b>Click a planet</b><span>autopilot: the ship flies itself, cheaper on fuel</span>
+      <b>E</b><span>scan the nearest world in range</span>
+      <b>F (hold)</b><span>harvest while inside a world's orbit ring</span>
+      <b>L</b><span>land / lift off with the rover (landable worlds only)</span>
+      <b>G</b><span>dock / undock at Port Meridian</span>
+      <b>1–9</b><span>quick-target a world · 0 zooms out to the whole system</span>
+      <b>P / H / M</b><span>pause · this help · mute sound</span>
+    </div>
+    <p class="dim">Goal: recover 3 artifacts — the Derelict Kestrel hides one, a signal
+    anomaly marks another, and the dark world Nyx-9 holds the third — then dock home.</p>
+    <button id="btn-close-help" class="bigbtn primary">CLOSE [H]</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
